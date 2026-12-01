@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-01",
+  "stages": [
+    {
+      "name": "New Lead",
+      "count": 50
+    },
+    {
+      "name": "Discovery call set",
+      "count": 107
+    },
+    {
+      "name": "Discovery Call",
+      "count": 67
+    },
+    {
+      "name": "Strategy Call",
+      "count": 14
+    },
+    {
+      "name": "Proposal Sent",
+      "count": 33
+    },
+    {
+      "name": "Closing Call",
+      "count": 24
+    },
+    {
+      "name": "Agreement Sent",
+      "count": 28
+    },
+    {
+      "name": "Reactivation Queue - no call booked",
+      "count": 51
+    }
+  ],
+  "total_open": 374,
+  "source": {
+    "labels": [
+      "MGL",
+      "SGL",
+      "Other - Referrals"
+    ],
+    "data": [
+      348,
+      16,
+      97
+    ],
+    "total": 461
+  }
+}
