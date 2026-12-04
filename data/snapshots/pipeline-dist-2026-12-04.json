@@ -7,15 +7,15 @@
     },
     {
       "name": "Discovery call set",
-      "count": 58
+      "count": 60
     },
     {
       "name": "Discovery Call",
-      "count": 63
+      "count": 59
     },
     {
       "name": "Strategy Call",
-      "count": 14
+      "count": 15
     },
     {
       "name": "Proposal Sent",
@@ -31,14 +31,14 @@
     },
     {
       "name": "Agreement Signed",
-      "count": 3
+      "count": 2
     },
     {
       "name": "Reactivation Queue - no call booked",
       "count": 49
     }
   ],
-  "total_open": 328,
+  "total_open": 326,
   "source": {
     "labels": [
       "MGL",
@@ -46,10 +46,10 @@
       "Other - Referrals"
     ],
     "data": [
-      303,
+      304,
       16,
-      97
+      95
     ],
-    "total": 416
+    "total": 415
   }
 }
