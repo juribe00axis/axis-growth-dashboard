@@ -7,19 +7,19 @@
     },
     {
       "name": "Discovery call set",
-      "count": 51
+      "count": 55
     },
     {
       "name": "Discovery Call",
-      "count": 35
+      "count": 34
     },
     {
       "name": "Strategy Call",
-      "count": 14
+      "count": 13
     },
     {
       "name": "Proposal Sent",
-      "count": 17
+      "count": 20
     },
     {
       "name": "Closing Call",
@@ -27,7 +27,7 @@
     },
     {
       "name": "Agreement Sent",
-      "count": 23
+      "count": 22
     },
     {
       "name": "Agreement Signed",
@@ -42,7 +42,7 @@
       "count": 1
     }
   ],
-  "total_open": 267,
+  "total_open": 271,
   "source": {
     "labels": [
       "MGL",
@@ -50,10 +50,10 @@
       "Other - Referrals"
     ],
     "data": [
-      248,
+      250,
       16,
-      93
+      96
     ],
-    "total": 357
+    "total": 362
   }
 }
