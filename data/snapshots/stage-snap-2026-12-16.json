@@ -1,6 +1,26 @@
 {
   "date": "2026-12-16",
   "opps": {
+    "4eHy1InBMgm12CPS8igg": {
+      "stage": "Discovery call set",
+      "owner": "kNU1jv4vrjjoehHNhlne"
+    },
+    "GbFFqziI1jlQ7BBFYnlD": {
+      "stage": "New Lead",
+      "owner": "kNU1jv4vrjjoehHNhlne"
+    },
+    "ysOJXLD3ko3kk1CXkY94": {
+      "stage": "Discovery call set",
+      "owner": "Xeprp2GjJCDQFoJV4jqS"
+    },
+    "zckTTIv09QpNKJwg8QCD": {
+      "stage": "Discovery call set",
+      "owner": "kNU1jv4vrjjoehHNhlne"
+    },
+    "0B22LKrXa0sNCMIMcyHx": {
+      "stage": "New Lead",
+      "owner": "kNU1jv4vrjjoehHNhlne"
+    },
     "4dUjpiavGmpRb5JBlnfo": {
       "stage": "Discovery call set",
       "owner": "Xeprp2GjJCDQFoJV4jqS"
@@ -42,7 +62,7 @@
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "2OOda07fRmeNQAo81GR5": {
-      "stage": "Discovery call set",
+      "stage": "New Lead",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "OPaYVlZN3ZXXF5oVocui": {
@@ -50,7 +70,7 @@
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "dTURjFOswu2mMh7iBPiK": {
-      "stage": "Discovery call set",
+      "stage": "New Lead",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "GyoPCwcHfs8N8L1plnwi": {
@@ -74,7 +94,7 @@
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "xpXBw6Ns6K5FA8JwYsVH": {
-      "stage": "Discovery call set",
+      "stage": "New Lead",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "hkfG21jymbOyspU6es7m": {
@@ -94,7 +114,7 @@
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "hdrXDfSAymCH0hG4F6LL": {
-      "stage": "Discovery call set",
+      "stage": "New Lead",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "tBZc4UVuVY6Qk2Qs9PLH": {
@@ -125,10 +145,6 @@
       "stage": "Discovery call set",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
-    "DJuIwuBaoLhhZLmeOMh4": {
-      "stage": "Discovery call set",
-      "owner": "kNU1jv4vrjjoehHNhlne"
-    },
     "BCrN85gGMp5mYZhnzwz3": {
       "stage": "Discovery call set",
       "owner": "kNU1jv4vrjjoehHNhlne"
@@ -138,7 +154,7 @@
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "WPZYqqrZK1hBHHsaa1Mt": {
-      "stage": "Discovery call set",
+      "stage": "New Lead",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "gz3wgmBDaIvewb1GmFCA": {
@@ -154,7 +170,7 @@
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "PbOpHzaVZ2TVt7453hcu": {
-      "stage": "Discovery call set",
+      "stage": "Discovery Call",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "osrl0K7l9vqCBqpldqOw": {
@@ -336,10 +352,6 @@
     "PHB4OcWVEn9KY3sTDMug": {
       "stage": "Discovery Call",
       "owner": "kNU1jv4vrjjoehHNhlne"
-    },
-    "JJQj8RcFWix3MOPD2G5i": {
-      "stage": "Agreement Sent",
-      "owner": "mMOdJLXRcIhuzcgsHx3M"
     },
     "I7D6tcQUPoGSzGqzHV3K": {
       "stage": "Discovery call set",

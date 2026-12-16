@@ -3,15 +3,15 @@
   "stages": [
     {
       "name": "New Lead",
-      "count": 47
+      "count": 54
     },
     {
       "name": "Discovery call set",
-      "count": 59
+      "count": 55
     },
     {
       "name": "Discovery Call",
-      "count": 44
+      "count": 45
     },
     {
       "name": "Strategy Call",
@@ -27,7 +27,7 @@
     },
     {
       "name": "Agreement Sent",
-      "count": 26
+      "count": 25
     },
     {
       "name": "Agreement Signed",
@@ -42,7 +42,7 @@
       "count": 1
     }
   ],
-  "total_open": 281,
+  "total_open": 284,
   "source": {
     "labels": [
       "MGL",
@@ -50,10 +50,10 @@
       "Other - Referrals"
     ],
     "data": [
-      259,
+      263,
       16,
-      99
+      98
     ],
-    "total": 374
+    "total": 377
   }
 }
