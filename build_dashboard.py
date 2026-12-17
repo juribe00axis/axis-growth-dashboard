@@ -4578,6 +4578,21 @@ WHITEBOARD_HEAD = """<!DOCTYPE html>
     text-transform: none; letter-spacing: 0;
   }
   .won-filter-count { font-size: 0.75rem; color: var(--text-mute); margin-left: auto; }
+  .svc-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .svc-filter-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute); }
+  .svc-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .won-filters label.svc-check {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+    font-size: 0.78rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-mute);
+  }
+  .won-filters label.svc-check:has(input:checked) { border-color: var(--hero); color: var(--text); }
+  .svc-check input { accent-color: var(--hero); margin: 0; cursor: pointer; }
+  .svc-quick {
+    background: none; border: none; color: var(--text-mute); font-family: inherit; font-size: 0.72rem;
+    text-decoration: underline; cursor: pointer; padding: 2px 4px;
+  }
+  .svc-quick:hover { color: var(--hero); }
   .service-chip {
     display: inline-block;
     background: var(--surface-2, #1e1e21);
@@ -4692,21 +4707,6 @@ WHITEBOARD_HEAD = """<!DOCTYPE html>
     --rf-surface:   #212129;
     --rf-text-soft: #B4B4C0;   /* ~9.5:1 on the lifted background */
   }
-  .svc-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .svc-filter-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute); }
-  .svc-checks { display: flex; flex-wrap: wrap; gap: 6px; }
-  .won-filters label.svc-check {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
-    font-size: 0.78rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-mute);
-  }
-  .won-filters label.svc-check:has(input:checked) { border-color: var(--hero); color: var(--text); }
-  .svc-check input { accent-color: var(--hero); margin: 0; cursor: pointer; }
-  .svc-quick {
-    background: none; border: none; color: var(--text-mute); font-family: inherit; font-size: 0.72rem;
-    text-decoration: underline; cursor: pointer; padding: 2px 4px;
-  }
-  .svc-quick:hover { color: var(--hero); }
   #tab-repfunnel table,
   #tab-repfunnel .chart-card { background: var(--rf-surface); }
 
@@ -4932,6 +4932,7 @@ WHITEBOARD_HEADER = f"""
 <div class="tabs">
   <button class="tab-btn active" data-tab="tab-overview">Overview</button>
   <button class="tab-btn" data-tab="tab-won" id="wonTabBtn">All-Time Won</button>
+  <button class="tab-btn" data-tab="tab-offerings" id="offTabBtn">Offerings</button>
   <button class="tab-btn" data-tab="tab-sdr">SDR Capacity</button>
   <div class="tab-menu" id="monthMenu">
     <button class="tab-btn tab-menu-btn" id="monthMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">Monthly Reports <span class="caret">&#9662;</span></button>
@@ -5046,7 +5047,6 @@ WHITEBOARD_BODY_OVERVIEW = """<div id="tab-overview" class="tab-panel active">
     <div class="legend">
       <span class="legend-item"><span class="legend-swatch-line"></span> Projected (selected basis)</span>
       <span class="legend-item"><span class="legend-swatch-dot"></span> Actual month</span>
-  <button class="tab-btn" data-tab="tab-offerings" id="offTabBtn">Offerings</button>
     </div>
     <svg id="chartSim" viewBox="0 0 800 260" width="100%"></svg>
 
@@ -7698,121 +7698,6 @@ document.getElementById("wonTotalAll").textContent    = WON.length;
 
 document.getElementById("wonTabBtn").textContent = `All-Time Won (${WON.length})`;
 
-// ── July Sales Report — Won Deals Value (editable, saved in this browser) ──
-const JULY_VALUE_STORAGE_KEY = "axiskey_kpi_whiteboard_july_won_values";
-function loadJulyValueOverrides() {
-  try { return JSON.parse(localStorage.getItem(JULY_VALUE_STORAGE_KEY) || "{}"); } catch (e) { return {}; }
-}
-function saveJulyValueOverride(id, val) {
-  const o = loadJulyValueOverrides();
-  o[id] = val;
-  localStorage.setItem(JULY_VALUE_STORAGE_KEY, JSON.stringify(o));
-}
-const savedJulyValues = loadJulyValueOverrides();
-document.querySelectorAll(".value-input").forEach(input => {
-  const id = input.dataset.id;
-  if (savedJulyValues[id] !== undefined) input.value = savedJulyValues[id];
-  input.addEventListener("change", () => saveJulyValueOverride(id, input.value));
-});
-
-
-// ── SDR Capacity & Lead Target Calculator ──────────────────────────────────
-(function () {
-  const $ = id => document.getElementById(id);
-
-  const sdrInputs = {
-    numSDRs: $("numSDRs"),
-    callsPerSDR: $("callsPerSDR"),
-    numManagers: $("numManagers"),
-    managerPct: $("managerPct"),
-    workingDays: $("workingDays"),
-    weeksPerMonth: $("weeksPerMonth"),
-    conversionRate: $("conversionRate"),
-  };
-
-  let scenario = "target"; // "target" (raw math) | "conservative" (floors capacity/day)
-
-  const scenarioToggle = $("scenarioToggle");
-  [
-    { key: "target", label: "Target (raw math)" },
-    { key: "conservative", label: "Conservative (rounds down capacity)" },
-  ].forEach(opt => {
-    const btn = document.createElement("button");
-    btn.textContent = opt.label;
-    if (opt.key === scenario) btn.classList.add("active");
-    btn.addEventListener("click", () => {
-      scenario = opt.key;
-      [...scenarioToggle.children].forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      sdrRecalc();
-    });
-    scenarioToggle.appendChild(btn);
-  });
-
-  $("preset4").addEventListener("click", () => {
-    sdrInputs.weeksPerMonth.value = 4;
-    $("preset4").classList.add("active");
-    $("preset433").classList.remove("active");
-    sdrRecalc();
-  });
-  $("preset433").addEventListener("click", () => {
-    sdrInputs.weeksPerMonth.value = 4.33;
-    $("preset433").classList.add("active");
-    $("preset4").classList.remove("active");
-    sdrRecalc();
-  });
-  sdrInputs.weeksPerMonth.addEventListener("input", () => {
-    const v = Number(sdrInputs.weeksPerMonth.value);
-    $("preset4").classList.toggle("active", v === 4);
-    $("preset433").classList.toggle("active", Math.abs(v - 4.33) < 0.001);
-  });
-
-  function fmtCalls(n) { return Math.round(n).toLocaleString("en-US"); }
-  function fmtContacts(n) { return Math.ceil(n).toLocaleString("en-US"); }
-  function fmtRaw(n, decimals = 2) { return n.toLocaleString("en-US", { maximumFractionDigits: decimals }); }
-
-  function sdrRecalc() {
-    const numSDRs = Math.max(0, Number(sdrInputs.numSDRs.value) || 0);
-    const callsPerSDRRaw = Math.max(0, Number(sdrInputs.callsPerSDR.value) || 0);
-    const numManagers = Math.max(0, Number(sdrInputs.numManagers.value) || 0);
-    const managerPct = Math.max(0, Number(sdrInputs.managerPct.value) || 0);
-    const workingDays = Math.max(1, Number(sdrInputs.workingDays.value) || 1);
-    const weeksPerMonth = Math.max(1, Number(sdrInputs.weeksPerMonth.value) || 1);
-    const conversionRate = Math.min(100, Math.max(0.01, Number(sdrInputs.conversionRate.value) || 0.01));
-
-    const perSDRDayRaw = callsPerSDRRaw;
-    const perSDRDay = scenario === "conservative" ? Math.floor(perSDRDayRaw) : perSDRDayRaw;
-
-    const managerDayRaw = numManagers * (callsPerSDRRaw * (managerPct / 100));
-    const managerDay = scenario === "conservative" ? Math.floor(managerDayRaw) : managerDayRaw;
-
-    const sdrRoleDay = numSDRs * perSDRDay;
-    const totalDay = sdrRoleDay + managerDay;
-    const totalWeek = totalDay * workingDays;
-    const totalMonth = totalWeek * weeksPerMonth;
-
-    const conv = conversionRate / 100;
-    const contactsMonth = totalMonth / conv;
-    const contactsWeek = totalWeek / conv;
-    const contactsDay = totalDay / conv;
-
-    const tbody = $("capacityBody");
-    tbody.innerHTML = "";
-
-    function addRow(label, day, week, month, isTotal, muted) {
-      const tr = document.createElement("tr");
-      if (isTotal) tr.className = "total-row";
-      const labelTd = document.createElement("td");
-      labelTd.textContent = label;
-      if (muted) labelTd.className = "role-label";
-      tr.appendChild(labelTd);
-      [day, week, month].forEach(v => {
-        const td = document.createElement("td");
-        td.className = "mono";
-        td.textContent = fmtCalls(v);
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
 // ── Offerings tab (added 2026-12-17) ────────────────────────────────────────
 // Incremental business = won deals whose Services Hired includes Offering or
 // Fully Vertical. Same effective-date month basis as the monthly reports.
@@ -7963,6 +7848,121 @@ document.querySelectorAll(".value-input").forEach(input => {
   renderDeals();
 })();
 
+// ── July Sales Report — Won Deals Value (editable, saved in this browser) ──
+const JULY_VALUE_STORAGE_KEY = "axiskey_kpi_whiteboard_july_won_values";
+function loadJulyValueOverrides() {
+  try { return JSON.parse(localStorage.getItem(JULY_VALUE_STORAGE_KEY) || "{}"); } catch (e) { return {}; }
+}
+function saveJulyValueOverride(id, val) {
+  const o = loadJulyValueOverrides();
+  o[id] = val;
+  localStorage.setItem(JULY_VALUE_STORAGE_KEY, JSON.stringify(o));
+}
+const savedJulyValues = loadJulyValueOverrides();
+document.querySelectorAll(".value-input").forEach(input => {
+  const id = input.dataset.id;
+  if (savedJulyValues[id] !== undefined) input.value = savedJulyValues[id];
+  input.addEventListener("change", () => saveJulyValueOverride(id, input.value));
+});
+
+
+// ── SDR Capacity & Lead Target Calculator ──────────────────────────────────
+(function () {
+  const $ = id => document.getElementById(id);
+
+  const sdrInputs = {
+    numSDRs: $("numSDRs"),
+    callsPerSDR: $("callsPerSDR"),
+    numManagers: $("numManagers"),
+    managerPct: $("managerPct"),
+    workingDays: $("workingDays"),
+    weeksPerMonth: $("weeksPerMonth"),
+    conversionRate: $("conversionRate"),
+  };
+
+  let scenario = "target"; // "target" (raw math) | "conservative" (floors capacity/day)
+
+  const scenarioToggle = $("scenarioToggle");
+  [
+    { key: "target", label: "Target (raw math)" },
+    { key: "conservative", label: "Conservative (rounds down capacity)" },
+  ].forEach(opt => {
+    const btn = document.createElement("button");
+    btn.textContent = opt.label;
+    if (opt.key === scenario) btn.classList.add("active");
+    btn.addEventListener("click", () => {
+      scenario = opt.key;
+      [...scenarioToggle.children].forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      sdrRecalc();
+    });
+    scenarioToggle.appendChild(btn);
+  });
+
+  $("preset4").addEventListener("click", () => {
+    sdrInputs.weeksPerMonth.value = 4;
+    $("preset4").classList.add("active");
+    $("preset433").classList.remove("active");
+    sdrRecalc();
+  });
+  $("preset433").addEventListener("click", () => {
+    sdrInputs.weeksPerMonth.value = 4.33;
+    $("preset433").classList.add("active");
+    $("preset4").classList.remove("active");
+    sdrRecalc();
+  });
+  sdrInputs.weeksPerMonth.addEventListener("input", () => {
+    const v = Number(sdrInputs.weeksPerMonth.value);
+    $("preset4").classList.toggle("active", v === 4);
+    $("preset433").classList.toggle("active", Math.abs(v - 4.33) < 0.001);
+  });
+
+  function fmtCalls(n) { return Math.round(n).toLocaleString("en-US"); }
+  function fmtContacts(n) { return Math.ceil(n).toLocaleString("en-US"); }
+  function fmtRaw(n, decimals = 2) { return n.toLocaleString("en-US", { maximumFractionDigits: decimals }); }
+
+  function sdrRecalc() {
+    const numSDRs = Math.max(0, Number(sdrInputs.numSDRs.value) || 0);
+    const callsPerSDRRaw = Math.max(0, Number(sdrInputs.callsPerSDR.value) || 0);
+    const numManagers = Math.max(0, Number(sdrInputs.numManagers.value) || 0);
+    const managerPct = Math.max(0, Number(sdrInputs.managerPct.value) || 0);
+    const workingDays = Math.max(1, Number(sdrInputs.workingDays.value) || 1);
+    const weeksPerMonth = Math.max(1, Number(sdrInputs.weeksPerMonth.value) || 1);
+    const conversionRate = Math.min(100, Math.max(0.01, Number(sdrInputs.conversionRate.value) || 0.01));
+
+    const perSDRDayRaw = callsPerSDRRaw;
+    const perSDRDay = scenario === "conservative" ? Math.floor(perSDRDayRaw) : perSDRDayRaw;
+
+    const managerDayRaw = numManagers * (callsPerSDRRaw * (managerPct / 100));
+    const managerDay = scenario === "conservative" ? Math.floor(managerDayRaw) : managerDayRaw;
+
+    const sdrRoleDay = numSDRs * perSDRDay;
+    const totalDay = sdrRoleDay + managerDay;
+    const totalWeek = totalDay * workingDays;
+    const totalMonth = totalWeek * weeksPerMonth;
+
+    const conv = conversionRate / 100;
+    const contactsMonth = totalMonth / conv;
+    const contactsWeek = totalWeek / conv;
+    const contactsDay = totalDay / conv;
+
+    const tbody = $("capacityBody");
+    tbody.innerHTML = "";
+
+    function addRow(label, day, week, month, isTotal, muted) {
+      const tr = document.createElement("tr");
+      if (isTotal) tr.className = "total-row";
+      const labelTd = document.createElement("td");
+      labelTd.textContent = label;
+      if (muted) labelTd.className = "role-label";
+      tr.appendChild(labelTd);
+      [day, week, month].forEach(v => {
+        const td = document.createElement("td");
+        td.className = "mono";
+        td.textContent = fmtCalls(v);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
     }
 
     for (let i = 1; i <= numSDRs; i++) {
