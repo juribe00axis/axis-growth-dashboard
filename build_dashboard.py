@@ -1592,7 +1592,7 @@ for _e in won_deals_events:
     _e["existing_client"] = (_e["contact_type"] or "").lower() == "customer"
 
 _existing_client_total = sum(1 for _e in won_deals_events if _e["existing_client"])
-print(f"  Contact Type: {_existing_client_total} of {len(won_deals_events)} won deals are existing clients (excluded from funnel math)")
+print(f"  Contact Type: {_existing_client_total} of {len(won_deals_events)} won deals are existing clients (counted like any other won deal since 2026-12-17)")
 
 # kpi_whiteboard.html's WON schema uses date_won/name (its original
 # hand-curated field names) rather than won_deals_events' date/opp_name
@@ -1614,13 +1614,12 @@ whiteboard_won = [
 # date_won, see WHITEBOARD_LOGIC_SCRIPT) rather than the stage-change date
 # whiteboard_won_by_month uses -- so the monthly Sales Report tabs, the MoM
 # cards and the Signings chart all bucket a deal into the same month.
-# Existing-client deals (Contact Type = customer) are excluded here; they
-# still appear on the All-Time Won tab, just flagged.
+# Since 2026-12-17 every won deal counts here, existing clients included
+# (operator's call: "total deals are total deals"). Variable names kept as
+# "new_won" to avoid churn; they now hold ALL won deals per month.
 whiteboard_new_won_by_month = defaultdict(int)
 whiteboard_new_won_deals    = defaultdict(list)
 for _e in won_deals_events:
-    if _e["existing_client"]:
-        continue
     _eff_month = (_e["agreement_signed"] or _e["date"])[:7]
     whiteboard_new_won_by_month[_eff_month] += 1
     whiteboard_new_won_deals[_eff_month].append(_e)
@@ -4693,6 +4692,21 @@ WHITEBOARD_HEAD = """<!DOCTYPE html>
     --rf-surface:   #212129;
     --rf-text-soft: #B4B4C0;   /* ~9.5:1 on the lifted background */
   }
+  .svc-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .svc-filter-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute); }
+  .svc-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .won-filters label.svc-check {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+    font-size: 0.78rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-mute);
+  }
+  .won-filters label.svc-check:has(input:checked) { border-color: var(--hero); color: var(--text); }
+  .svc-check input { accent-color: var(--hero); margin: 0; cursor: pointer; }
+  .svc-quick {
+    background: none; border: none; color: var(--text-mute); font-family: inherit; font-size: 0.72rem;
+    text-decoration: underline; cursor: pointer; padding: 2px 4px;
+  }
+  .svc-quick:hover { color: var(--hero); }
   #tab-repfunnel table,
   #tab-repfunnel .chart-card { background: var(--rf-surface); }
 
@@ -5032,6 +5046,7 @@ WHITEBOARD_BODY_OVERVIEW = """<div id="tab-overview" class="tab-panel active">
     <div class="legend">
       <span class="legend-item"><span class="legend-swatch-line"></span> Projected (selected basis)</span>
       <span class="legend-item"><span class="legend-swatch-dot"></span> Actual month</span>
+  <button class="tab-btn" data-tab="tab-offerings" id="offTabBtn">Offerings</button>
     </div>
     <svg id="chartSim" viewBox="0 0 800 260" width="100%"></svg>
 
@@ -5072,16 +5087,7 @@ WHITEBOARD_BODY_WON = """
       <div class="tile-value" id="wonTotalAll">—</div>
       <div class="tile-sub">Every deal with status = Won</div>
     </div>
-    <div class="tile">
-      <div class="tile-label">New Business</div>
-      <div class="tile-value hero-color" id="wonTotalNew">—</div>
-      <div class="tile-sub">Counted in the monthly Sales Reports</div>
-    </div>
-    <div class="tile">
-      <div class="tile-label">Existing Client</div>
-      <div class="tile-value" id="wonTotalClient" style="color: var(--series-4);">—</div>
-      <div class="tile-sub">Highlighted below, excluded from funnels</div>
-    </div>
+    
     <div class="tile">
       <div class="tile-label">Offerings</div>
       <div class="tile-value" id="wonTotalOfferings">—</div>
@@ -5090,7 +5096,12 @@ WHITEBOARD_BODY_WON = """
   </div>
   <div class="won-filters">
     <label>Month <select id="wonFilterMonth"></select></label>
-    <label>Services Hired <select id="wonFilterService"></select></label>
+    <div class="svc-filter" title="A deal shows when ANY of its Services Hired values is checked">
+      <span class="svc-filter-label">Services Hired</span>
+      <div class="svc-checks" id="wonFilterService"></div>
+      <button type="button" class="svc-quick" id="wonSvcAll">All</button>
+      <button type="button" class="svc-quick" id="wonSvcNone">None</button>
+    </div>
     <span class="won-filter-count" id="wonFilterCount"></span>
   </div>
   <table>
@@ -5118,14 +5129,115 @@ WHITEBOARD_BODY_WON = """
     blanks reflect missing data on the record, not an extraction issue here.
     "Won" includes every Sales Pipeline opportunity whose GHL status is Won,
     whether it has reached Onboarding or is still in Agreement Signed --
-    same definition as everywhere else on the dashboard. Amber "Existing client" rows are deals whose contact carries
-    GHL's standard Contact Type = "customer" -- expansion or repeat business
-    from an account we already had. They are kept here deliberately (this is
-    the full won ledger) but are excluded from the monthly Sales Report tabs,
-    whose funnels are meant to measure what new marketing and sales activity
-    produced. To change whether a deal counts, set Contact Type on the
-    contact in GHL; only an explicit "customer" excludes it, so a blank value
-    keeps the deal counted as new business.
+    same definition as everywhere else on the dashboard. Deals from existing clients (Contact Type = "customer" in GHL) count like any other won deal.
+  </div>
+</section>
+</div>
+"""
+
+# ============ WHITEBOARD_BODY_OFFERINGS (added 2026-12-17, fully live) ============
+# Incremental business: won deals whose GHL "Services Hired" checkbox includes
+# Offering or Fully Vertical -- the deal number the operator tracks. Everything
+# on this tab is computed in the browser from WON (+ SPEND_BY_MONTH / ALLTIME),
+# see the "Offerings tab" block in WHITEBOARD_LOGIC_SCRIPT.
+WHITEBOARD_BODY_OFFERINGS = """<div id="tab-offerings" class="tab-panel">
+<section>
+  <div class="section-title">Offerings Won &mdash; Incremental Business</div>
+  <div class="subtitle" style="margin-bottom: 14px;">
+    Won deals whose GHL <strong>Services Hired</strong> checkbox includes <strong>Offering</strong> or
+    <strong>Fully Vertical</strong>. This is the deal count to track. Advisory, InvestSecure and No Offering
+    deals are left out (they still count in total won deals on every other tab). Deals are bucketed by
+    Agreement Signed date where set, otherwise Date Won &mdash; same basis as the monthly reports. Set
+    Services Hired on the opportunity in GHL and it shows up here on the next refresh.
+  </div>
+  <div class="tile-grid" style="margin-bottom: 16px;">
+    <div class="tile">
+      <div class="tile-label">Offerings Won &middot; All Time</div>
+      <div class="tile-value hero-color" id="offTotal">&mdash;</div>
+      <div class="tile-sub" id="offTotalSub"></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">This Month (MTD)</div>
+      <div class="tile-value" id="offMtd">&mdash;</div>
+      <div class="tile-sub" id="offMtdSub"></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Last Full Month</div>
+      <div class="tile-value" id="offLast">&mdash;</div>
+      <div class="tile-sub" id="offLastSub"></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Meta Spend / Offering</div>
+      <div class="tile-value" id="offCps">&mdash;</div>
+      <div class="tile-sub" id="offCpsSub"></div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Share of All Won</div>
+      <div class="tile-value" id="offShare">&mdash;</div>
+      <div class="tile-sub" id="offShareSub"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-title">Offerings by Month</div>
+  <div class="chart-card" style="margin-bottom: 16px;">
+    <div class="chart-card-title">Offerings Won per Month</div>
+    <svg id="chartOfferings" viewBox="0 0 640 220" width="100%"></svg>
+    <div style="display:flex;gap:18px;justify-content:center;font-size:0.7rem;color:var(--text-mute);margin-top:6px;">
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--hero);margin-right:6px;"></span>Fully Vertical</span>
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--series-1);margin-right:6px;"></span>Offering</span>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="text-align:left;">Month</th>
+        <th>Offerings</th>
+        <th>Fully Vertical</th>
+        <th>Offering</th>
+        <th>vs Prior Month</th>
+        <th>All Won</th>
+        <th>Share of Won</th>
+        <th>Meta Spend</th>
+        <th>Spend / Offering</th>
+      </tr>
+    </thead>
+    <tbody id="offMonthBody"></tbody>
+  </table>
+</section>
+
+<section>
+  <div class="section-title">Offering Deals</div>
+  <div class="won-filters">
+    <label>Month <select id="offFilterMonth"></select></label>
+    <label>Type <select id="offFilterType">
+      <option value="">All</option>
+      <option value="Fully Vertical">Fully Vertical</option>
+      <option value="Offering">Offering</option>
+    </select></label>
+    <span class="won-filter-count" id="offFilterCount"></span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Signed</th>
+        <th style="text-align:left;">Deal</th>
+        <th style="text-align:left;">Type</th>
+        <th style="text-align:left;">Owner</th>
+        <th style="text-align:left;">Source</th>
+        <th style="text-align:left;">Services Hired</th>
+        <th>Value</th>
+      </tr>
+    </thead>
+    <tbody id="offDealBody"></tbody>
+  </table>
+  <div class="caveat">
+    A deal with both Fully Vertical and Offering checked counts once, as Fully Vertical. "Signed" is the
+    Agreement Signed date, or Date Won in muted text when that field isn't set in GHL. Meta Spend / Offering
+    is all Meta spend since 2026-04-01 divided by offering deals &mdash; a blended efficiency figure, not
+    attribution (it includes spend that produced non-offering deals too).
+    The current month is month-to-date.
   </div>
 </section>
 </div>
@@ -5464,11 +5576,9 @@ WHITEBOARD_BODY_JULY = """<div id="tab-july" class="tab-panel">
 # from July because the Date-Entered fields weren't reliably populated until
 # 2026-07-27, so July's own count would have been a partial-month undercount.
 #
-# Won (updated 2026-09-08): existing-client deals are excluded entirely from
-# this tab -- Contact Type = "customer" on the linked contact means the deal
-# is expansion revenue from an account we already had, so counting it here
-# would credit the funnel with something it didn't produce. Those deals are
-# still listed (and highlighted) on the All-Time Won tab. The count also
+# Won: every won deal, existing clients included (they were excluded
+# 2026-09-08 -> 2026-12-17; operator reversed that -- "total deals are total
+# deals"; the incremental-business number lives on the Offerings tab). The count also
 # switches to the agreement_signed-or-date_won "effective date" basis the
 # MoM cards and Signings chart already use, so a deal lands in the same
 # month everywhere on the page.
@@ -5478,10 +5588,6 @@ _aug_discovery = _aug_funnel.get("Discovery Call", 0)
 _aug_strategy  = _aug_funnel.get("Strategy Call", 0)
 _aug_won_deals = whiteboard_new_won_deals.get("2026-08", [])
 _aug_won       = len(_aug_won_deals)
-_aug_excluded  = [
-    _e for _e in won_deals_events
-    if _e["existing_client"] and (_e["agreement_signed"] or _e["date"])[:7] == "2026-08"
-]
 
 _aug_pct_lead_to_disc = round(_aug_discovery / _aug_new_lead * 100, 1) if _aug_new_lead else 0.0
 _aug_pct_disc_to_strat = round(_aug_strategy / _aug_discovery * 100, 1) if _aug_discovery else 0.0
@@ -5520,13 +5626,12 @@ for _e in _aug_won_deals:
         f'      </tr>\n'
     )
 
-_aug_excluded_names = ", ".join(sorted(_e["opp_name"] for _e in _aug_excluded))
 
 # Glance-tile deltas (fixed 2026-10-28): Discovery Calls and Deals Won were
 # hardcoded 127 / 13 from the 2026-09-03 build and had drifted from this
 # tab's own live funnel (123 / 9 new-business). Discovery compares against
 # July's frozen funnel figure (83, the basis of the original +53.0%); Won
-# compares new business vs. new business (July live, existing clients out).
+# compares against July's live total (all won deals, effective-date basis).
 _AUG_JUL_DISCOVERY = 83
 _aug_jul_new_won = whiteboard_new_won_by_month.get("2026-07", 0)
 def _aug_delta(cur, prev):
@@ -5546,9 +5651,7 @@ WHITEBOARD_BODY_AUGUST = f"""<div id="tab-august" class="tab-panel">
   <div style="background: var(--surface); border-radius: 14px; padding: 18px 22px; color: var(--text); font-size: 0.86rem; line-height: 1.6; margin-bottom: 28px;">
     No single budget event this month -- Meta spend stayed steady in the $350-650/day range throughout August,
     unlike July's mid-month jump. The story instead is scale: leads more than doubled from July (200 vs. 99,
-    +102%) as spend roughly doubled alongside it ($15,674.88 vs. $7,588.77, +107%) to sustain the volume. On a
-    new-business basis August closed {_aug_won} deals ({len(_aug_excluded)} further win(s) came from accounts we
-    already had and are excluded throughout -- see Notes), so New Lead &rarr; Won conversion landed at
+    +102%) as spend roughly doubled alongside it ($15,674.88 vs. $7,588.77, +107%) to sustain the volume. August closed {_aug_won} deals, so New Lead &rarr; Won conversion landed at
     {_aug_pct_lead_to_won}% against July's 13.1%: volume scaled up faster than the pipeline converted it.
   </div>
 </section>
@@ -5662,11 +5765,6 @@ WHITEBOARD_BODY_AUGUST = f"""<div id="tab-august" class="tab-panel">
       <div class="tile-value hero-color">{_aug_bd_count} of {_aug_won}</div>
       <div class="tile-sub">Field value only, not manually confirmed</div>
     </div>
-    <div class="tile">
-      <div class="tile-label">Existing-Client Deals Excluded</div>
-      <div class="tile-value">{len(_aug_excluded)}</div>
-      <div class="tile-sub">Not counted anywhere on this tab</div>
-    </div>
   </div>
   <table>
     <thead>
@@ -5695,13 +5793,10 @@ WHITEBOARD_BODY_AUGUST = f"""<div id="tab-august" class="tab-panel">
     live from GHL's "Date Entered" stage-tracking custom field (the same field the main dashboard's Funnel
     Conversion card uses), which only started being populated reliably 2026-07-27. That means it fully covers
     August but only the last few days of July, which is exactly why July needed a manual calendar-appointment
-    pull instead. Treat the "vs Jul" change on this tile as directional only, not a clean comparison. Deals Won
-    ({_aug_won}) counts NEW-BUSINESS deals only -- {len(_aug_excluded)} August deal(s) whose contact carries GHL's
-    standard Contact Type = "customer" are excluded from every figure on this tab, since expansion revenue from
-    an account we already had wasn't produced by this month's funnel. Those deals still appear on the All-Time
-    Won tab, highlighted. Excluded from August: {_aug_excluded_names or "none"}. The Deals Won "vs Jul" change
-    compares new business against new business ({_aug_jul_new_won} in July once its own existing-client deal is
-    taken out, vs. the 13 total on the July tab).
+    pull instead. Treat the "vs Jul" change on this tile as directional only, not a clean comparison. Deals Won ({_aug_won}) counts every won deal, existing clients included (they were excluded
+    here until 2026-12-17). The Deals Won "vs Jul" change compares against July's live total
+    ({_aug_jul_new_won}, bucketed by Agreement Signed date where set, otherwise Date Won), not the 13 frozen on the
+    July tab.
   </div>
   <div class="caveat">
     <strong style="color: var(--text);">Funnel —</strong> Every stage here (New Leads, Discovery Calls,
@@ -5714,8 +5809,7 @@ WHITEBOARD_BODY_AUGUST = f"""<div id="tab-august" class="tab-panel">
     because the Date-Entered fields only became reliable dashboard-wide on 2026-07-27 -- a July count would
     have covered only the last few days of that month. Overall New Lead → Won: {_aug_pct_lead_to_won}%
     ({_aug_won} of {_aug_new_lead}), vs. July's 13.1% (13 of 99) -- not a like-for-like comparison given the
-    methodology change, shown for rough orientation only. The Won bar counts new business only ({len(_aug_excluded)}
-    existing-client deal(s) excluded, see the note above), and buckets each deal by its Agreement Signed date
+    methodology change, shown for rough orientation only. The Won bar counts every won deal and buckets each deal by its Agreement Signed date
     where set, otherwise Date Won -- the same "effective date" the Month-over-Month cards and the Overview tab's
     Signings chart use, so a deal lands in the same month everywhere on this page. Bar widths are for visual
     taper only, not exact area-proportional to volume. Same caveat as July applies: these are period counts,
@@ -5731,15 +5825,11 @@ WHITEBOARD_BODY_AUGUST = f"""<div id="tab-august" class="tab-panel">
     approximate. Won Deals by Source is fully live, same as July's.
   </div>
   <div class="caveat">
-    <strong style="color: var(--text);">Won Deals — Month over Month —</strong> June/July/August NEW-BUSINESS
-    won-deal counts (existing-client deals excluded, same as the rest of this tab -- so they can run below the
-    Overview tab's Signings chart, which counts every deal), classified by Agreement Signed date where set,
+    <strong style="color: var(--text);">Won Deals — Month over Month —</strong> June/July/August won-deal counts (every won deal, same basis as the Overview tab's Signings chart), classified by Agreement Signed date where set,
     otherwise Date Won. % badge is growth vs. the prior month.
   </div>
   <div class="caveat">
-    <strong style="color: var(--text);">Won Deals —</strong> New-business deals only: any deal whose contact
-    has Contact Type = "customer" is left out of this table and every count on this tab
-    ({len(_aug_excluded)} excluded for August). No row is highlighted as "exclusively Broker Dealer" yet --
+    <strong style="color: var(--text);">Won Deals —</strong> Every won deal for August, existing clients included. No row is highlighted as "exclusively Broker Dealer" yet --
     July's blue-highlight rows were a manual call, cross-checked deal by deal, and that review hasn't been
     done for August. Capital Raiser Intent is shown as recorded on the field ({_aug_bd_count} of {_aug_won}
     August deals show "Broker Dealer," but per July's own finding that field alone overstates exclusively-BD
@@ -5766,8 +5856,8 @@ WHITEBOARD_BODY_AUGUST = f"""<div id="tab-august" class="tab-panel">
 # opportunities / 152 MGL vs. the 200 / 157 frozen on the August tab -- ~11
 # August records have since been deleted or merged in GHL -- so the "vs Aug"
 # deltas here use that same-day re-pull, not the August tab's own figures.
-# Everything else (spend, funnel, won) is live, with the same existing-client
-# exclusion and effective-date basis as August.
+# Everything else (spend, funnel, won) is live, with the same all-deals
+# Won count and effective-date basis as August.
 _SEP_LEADS_CREATED = 163            # frozen, 2026-10-28 pull
 _SEP_MGL_LEADS     = 146
 _SEP_AUG_MGL_REPULL = 152           # August re-classified same day, for deltas
@@ -5784,10 +5874,6 @@ _sep_discovery = _sep_funnel.get("Discovery Call", 0)
 _sep_strategy  = _sep_funnel.get("Strategy Call", 0)
 _sep_won_deals = whiteboard_new_won_deals.get("2026-09", [])
 _sep_won       = len(_sep_won_deals)
-_sep_excluded  = [
-    _e for _e in won_deals_events
-    if _e["existing_client"] and (_e["agreement_signed"] or _e["date"])[:7] == "2026-09"
-]
 
 def _sep_delta(cur, prev):
     if not prev:
@@ -5833,7 +5919,6 @@ for _e in _sep_won_deals:
         f'      </tr>\n'
     )
 
-_sep_excluded_names = ", ".join(sorted(_e["opp_name"].strip() for _e in _sep_excluded))
 
 WHITEBOARD_BODY_SEPTEMBER = f"""<div id="tab-september" class="tab-panel">
 <div style="font-size: 2rem; font-weight: 800; letter-spacing: 0.01em; color: var(--hero); margin-bottom: 22px;">
@@ -5847,8 +5932,7 @@ WHITEBOARD_BODY_SEPTEMBER = f"""<div id="tab-september" class="tab-panel">
     ({_sep_d_leads}), {_SEP_MGL_LEADS} of them MGL ({_sep_d_mgl}), with MGL cost per lead essentially flat at
     ${_sep_mgl_cpl:,.2f} ({_sep_d_cpl}). The sharper drop was further down: Discovery Calls fell to {_sep_discovery} from
     August's {_aug_discovery} ({_sep_d_disc}), while Strategy Calls held up ({_sep_strategy} vs. {_aug_strategy}).
-    On a new-business basis September closed {_sep_won} deals ({len(_sep_excluded)} further win(s) came from
-    accounts we already had and are excluded throughout -- see Notes), putting New Lead &rarr; Won at
+    September closed {_sep_won} deals, putting New Lead &rarr; Won at
     {_sep_pct_lead_to_won}% vs. August's {_aug_pct_lead_to_won}%.
   </div>
 </section>
@@ -5962,11 +6046,6 @@ WHITEBOARD_BODY_SEPTEMBER = f"""<div id="tab-september" class="tab-panel">
       <div class="tile-value hero-color">{_sep_bd_count} of {_sep_won}</div>
       <div class="tile-sub">Field value only, not manually confirmed</div>
     </div>
-    <div class="tile">
-      <div class="tile-label">Existing-Client Deals Excluded</div>
-      <div class="tile-value">{len(_sep_excluded)}</div>
-      <div class="tile-sub">Not counted anywhere on this tab</div>
-    </div>
   </div>
   <table>
     <thead>
@@ -5992,10 +6071,8 @@ WHITEBOARD_BODY_SEPTEMBER = f"""<div id="tab-september" class="tab-panel">
     contact-level "Source" custom field. Those figures are frozen. The same classifier re-run on August that
     day returned {_SEP_AUG_LEADS_REPULL} opportunities / {_SEP_AUG_MGL_REPULL} MGL rather than the August
     tab's 200 / 157 -- roughly 11 August records have been deleted or merged in GHL since that tab was built
-    -- so the MGL and CPL "vs Aug" deltas compare against the re-pull to stay like-for-like. Deals Won
-    ({_sep_won}) counts NEW-BUSINESS deals only; {len(_sep_excluded)} September deal(s) whose contact has
-    Contact Type = "customer" are excluded from every figure on this tab and still appear, highlighted, on
-    the All-Time Won tab. Excluded from September: {_sep_excluded_names or "none"}.
+    -- so the MGL and CPL "vs Aug" deltas compare against the re-pull to stay like-for-like. Deals Won ({_sep_won}) counts every won deal, existing clients included (they were excluded here
+    until 2026-12-17).
   </div>
   <div class="caveat">
     <strong style="color: var(--text);">Funnel —</strong> Same live field-movement source as August's funnel
@@ -6013,13 +6090,11 @@ WHITEBOARD_BODY_SEPTEMBER = f"""<div id="tab-september" class="tab-panel">
   </div>
   <div class="caveat">
     <strong style="color: var(--text);">Won Deals — Month over Month —</strong> July/August/September
-    NEW-BUSINESS won-deal counts (existing-client deals excluded, same as the rest of this tab -- so they can
-    run below the Overview tab's Signings chart, which counts every deal), by Agreement Signed date where
+    won-deal counts (every won deal, same basis as the Overview tab's Signings chart), by Agreement Signed date where
     set, otherwise Date Won. % badge is growth vs. the prior month.
   </div>
   <div class="caveat">
-    <strong style="color: var(--text);">Won Deals —</strong> New-business deals only, generated live from
-    the same filtered list the funnel counts. No row is highlighted as "exclusively Broker Dealer" --
+    <strong style="color: var(--text);">Won Deals —</strong> Every won deal for the month, generated live from the same list the funnel counts. No row is highlighted as "exclusively Broker Dealer" --
     Capital Raiser Intent is shown as recorded ({_sep_bd_count} of {_sep_won} show "Broker Dealer"), and per
     July's finding that field alone overstates exclusively-BD engagements. Value inputs are pre-filled from
     each opportunity's live monetaryValue and stay editable, saved in this browser only (same storage as the
@@ -6040,8 +6115,8 @@ WHITEBOARD_BODY_SEPTEMBER = f"""<div id="tab-september" class="tab-panel">
 # classifier on September the same day gave 163 opportunities / 147 MGL (the
 # September tab froze 146), so it reproduces September to within one record --
 # the "vs Sep" deltas use that same-day re-pull to stay like-for-like.
-# Everything else (spend, funnel, won) is live, with the same existing-client
-# exclusion and effective-date basis as September.
+# Everything else (spend, funnel, won) is live, with the same all-deals
+# Won count and effective-date basis as September.
 _OCT_LEADS_CREATED = 179            # frozen, 2026-11-05 pull
 _OCT_MGL_LEADS     = 160
 _OCT_SEP_MGL_REPULL = 147           # September re-classified same day, for deltas
@@ -6058,10 +6133,6 @@ _oct_discovery = _oct_funnel.get("Discovery Call", 0)
 _oct_strategy  = _oct_funnel.get("Strategy Call", 0)
 _oct_won_deals = whiteboard_new_won_deals.get("2026-10", [])
 _oct_won       = len(_oct_won_deals)
-_oct_excluded  = [
-    _e for _e in won_deals_events
-    if _e["existing_client"] and (_e["agreement_signed"] or _e["date"])[:7] == "2026-10"
-]
 
 def _oct_delta(cur, prev):
     if not prev:
@@ -6107,7 +6178,6 @@ for _e in _oct_won_deals:
         f'      </tr>\n'
     )
 
-_oct_excluded_names = ", ".join(sorted(_e["opp_name"].strip() for _e in _oct_excluded))
 
 WHITEBOARD_BODY_OCTOBER = f"""<div id="tab-october" class="tab-panel">
 <div style="font-size: 2rem; font-weight: 800; letter-spacing: 0.01em; color: var(--hero); margin-bottom: 22px;">
@@ -6120,9 +6190,7 @@ WHITEBOARD_BODY_OCTOBER = f"""<div id="tab-october" class="tab-panel">
     {_OCT_LEADS_CREATED} opportunities were created vs. {_OCT_SEP_LEADS_REPULL} in September ({_oct_d_leads}),
     {_OCT_MGL_LEADS} of them MGL ({_oct_d_mgl}), at an MGL cost per lead of ${_oct_mgl_cpl:,.2f} ({_oct_d_cpl}).
     Discovery Calls were {_oct_discovery} vs. September's {_sep_discovery} ({_oct_d_disc}) and Strategy Calls
-    {_oct_strategy} vs. {_sep_strategy}. On a new-business basis October closed {_oct_won} deals
-    ({len(_oct_excluded)} further win(s) came from accounts we already had and are excluded throughout -- see
-    Notes), putting New Lead &rarr; Won at {_oct_pct_lead_to_won}% vs. September's {_sep_pct_lead_to_won}%.
+    {_oct_strategy} vs. {_sep_strategy}. October closed {_oct_won} deals, putting New Lead &rarr; Won at {_oct_pct_lead_to_won}% vs. September's {_sep_pct_lead_to_won}%.
   </div>
 </section>
 
@@ -6235,11 +6303,6 @@ WHITEBOARD_BODY_OCTOBER = f"""<div id="tab-october" class="tab-panel">
       <div class="tile-value hero-color">{_oct_bd_count} of {_oct_won}</div>
       <div class="tile-sub">Field value only, not manually confirmed</div>
     </div>
-    <div class="tile">
-      <div class="tile-label">Existing-Client Deals Excluded</div>
-      <div class="tile-value">{len(_oct_excluded)}</div>
-      <div class="tile-sub">Not counted anywhere on this tab</div>
-    </div>
   </div>
   <table>
     <thead>
@@ -6264,10 +6327,8 @@ WHITEBOARD_BODY_OCTOBER = f"""<div id="tab-october" class="tab-panel">
     Raising" or an "AxisKey ... Discovery Call" booking artifact), then the contact-level "Source" custom field,
     then the contact's "mgl"/"client" tags. Those figures are frozen. The same classifier re-run on September
     that day returned {_OCT_SEP_LEADS_REPULL} opportunities / {_OCT_SEP_MGL_REPULL} MGL (the September tab froze
-    146), so the MGL and CPL "vs Sep" deltas compare against that re-pull to stay like-for-like. Deals Won
-    ({_oct_won}) counts NEW-BUSINESS deals only; {len(_oct_excluded)} October deal(s) whose contact has
-    Contact Type = "customer" are excluded from every figure on this tab and still appear, highlighted, on
-    the All-Time Won tab. Excluded from October: {_oct_excluded_names or "none"}.
+    146), so the MGL and CPL "vs Sep" deltas compare against that re-pull to stay like-for-like. Deals Won ({_oct_won}) counts every won deal, existing clients included (they were excluded here
+    until 2026-12-17).
   </div>
   <div class="caveat">
     <strong style="color: var(--text);">Funnel —</strong> Same live field-movement source as September's funnel
@@ -6285,13 +6346,11 @@ WHITEBOARD_BODY_OCTOBER = f"""<div id="tab-october" class="tab-panel">
   </div>
   <div class="caveat">
     <strong style="color: var(--text);">Won Deals — Month over Month —</strong> August/September/October
-    NEW-BUSINESS won-deal counts (existing-client deals excluded, same as the rest of this tab -- so they can
-    run below the Overview tab's Signings chart, which counts every deal), by Agreement Signed date where
+    won-deal counts (every won deal, same basis as the Overview tab's Signings chart), by Agreement Signed date where
     set, otherwise Date Won. % badge is growth vs. the prior month.
   </div>
   <div class="caveat">
-    <strong style="color: var(--text);">Won Deals —</strong> New-business deals only, generated live from
-    the same filtered list the funnel counts. No row is highlighted as "exclusively Broker Dealer" --
+    <strong style="color: var(--text);">Won Deals —</strong> Every won deal for the month, generated live from the same list the funnel counts. No row is highlighted as "exclusively Broker Dealer" --
     Capital Raiser Intent is shown as recorded ({_oct_bd_count} of {_oct_won} show "Broker Dealer"), and per
     July's finding that field alone overstates exclusively-BD engagements. Value inputs are pre-filled from
     each opportunity's live monetaryValue and stay editable, saved in this browser only (same storage as the
@@ -6400,8 +6459,8 @@ const LEADS_BY_MONTH = {json.dumps(whiteboard_leads_by_month)};
 const SPEND_BY_MONTH = {json.dumps(whiteboard_meta_by_month)};
 const WON_BY_MONTH = {json.dumps(dict(whiteboard_won_by_month))};
 const MGL_WON_BY_MONTH = {json.dumps(dict(whiteboard_mgl_won_by_month))};
-// New-business won deals per month (existing clients out, effective-date
-// basis) -- what the August/September tabs' MoM cards count.
+// All won deals per month on the effective-date basis (existing clients
+// included since 2026-12-17) -- what the monthly tabs' MoM cards count.
 const NEW_WON_BY_MONTH = {json.dumps(dict(whiteboard_new_won_by_month))};
 const ALLTIME = {{
   spend: {meta_campaign_spend}, won: {won_status_total}, mglWon: {mgl_won_total},
@@ -6556,8 +6615,8 @@ function renderOverview() {
   // idSuffix "" -> momLabel0/1/2 (July tab, unchanged ids); "A" -> momLabelA0/
   // A1/A2 (August tab); "S" -> momLabelS0/S1/S2 (September tab).
   // countFor defaults to every signing (July's frozen tab predates the
-  // existing-client rule); August/September pass the new-business series so
-  // the cards match their own funnel and Deals Won tile.
+  // effective-date basis); August onward pass NEW_WON_BY_MONTH (all won
+  // deals since 2026-12-17) so the cards match their own funnel and Deals Won tile.
   const allSignings = m => derived[m].signings;
   const newBusiness = m => NEW_WON_BY_MONTH[m] || 0;
   function renderMoMCards(idSuffix, monthKeys, countFor = allSignings) {
@@ -7188,33 +7247,41 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 // Filters above the table. Month buckets by the deal's effective date
 // (Agreement Signed, else Date Won) -- the same basis the monthly reports use.
 const wonMonthSel = document.getElementById("wonFilterMonth");
-const wonServiceSel = document.getElementById("wonFilterService");
+const wonServiceBox = document.getElementById("wonFilterService");
 (function initWonFilters() {
   const months = [...new Set(WON.map(w => effectiveDate(w).slice(0, 7)))].sort().reverse();
   const monthName = k => new Date(k + "-15T12:00:00").toLocaleString("en-US", { month: "long", year: "numeric" });
   wonMonthSel.innerHTML = '<option value="">All months</option>'
     + months.map(k => `<option value="${k}">${monthName(k)}</option>`).join("");
   const services = [...new Set(WON.flatMap(w => w.service || []))].sort();
-  wonServiceSel.innerHTML = '<option value="">All services</option>'
-    + services.map(sv => `<option value="${sv}">${sv}</option>`).join("")
-    + '<option value="__none__">Not set</option>';
+  // Services Hired = free multi-select checkboxes (2026-12-17): a deal shows
+  // when ANY of its services is checked; "Not set" covers deals with none.
+  wonServiceBox.innerHTML = services.concat(["__none__"]).map(sv =>
+    `<label class="svc-check"><input type="checkbox" value="${sv}" checked>${sv === "__none__" ? "Not set" : sv}</label>`
+  ).join("");
+  const setAllSvc = on => {
+    wonServiceBox.querySelectorAll("input").forEach(i => { i.checked = on; });
+    renderWonTable();
+  };
   wonMonthSel.addEventListener("change", () => renderWonTable());
-  wonServiceSel.addEventListener("change", () => renderWonTable());
+  wonServiceBox.addEventListener("change", () => renderWonTable());
+  document.getElementById("wonSvcAll").addEventListener("click", () => setAllSvc(true));
+  document.getElementById("wonSvcNone").addEventListener("click", () => setAllSvc(false));
 })();
 
 function renderWonTable() {
   const wonBody = document.getElementById("wonTableBody");
   wonBody.innerHTML = "";
-  const fMonth = wonMonthSel.value, fService = wonServiceSel.value;
+  const fMonth = wonMonthSel.value;
+  const checkedSvc = new Set([...wonServiceBox.querySelectorAll("input:checked")].map(i => i.value));
   const shown = WON.filter(w => {
     if (fMonth && effectiveDate(w).slice(0, 7) !== fMonth) return false;
     const sv = w.service || [];
-    if (fService === "__none__") return sv.length === 0;
-    if (fService && !sv.includes(fService)) return false;
-    return true;
+    if (sv.length === 0) return checkedSvc.has("__none__");
+    return sv.some(x => checkedSvc.has(x));
   });
   document.getElementById("wonFilterCount").textContent = `Showing ${shown.length} of ${WON.length}`;
-  // Offerings tile follows the Month filter only (not the Services filter):
+  // Offerings tile follows the Month filter only (not the Services checkboxes):
   // a deal counts when Services Hired includes Offering or Fully Vertical.
   const inMonth = WON.filter(w => !fMonth || effectiveDate(w).slice(0, 7) === fMonth);
   document.getElementById("wonTotalOfferings").textContent =
@@ -7223,9 +7290,7 @@ function renderWonTable() {
     (fMonth ? wonMonthSel.options[wonMonthSel.selectedIndex].text : "All months") + " \u00b7 Offering or Fully Vertical";
   shown.forEach(w => {
     const tr = document.createElement("tr");
-    // Existing-client deals stay on this list (it's the full ledger) but are
-    // flagged, since they're excluded from the monthly Sales Report tabs.
-    if (w.existing_client) tr.className = "client-row";
+    
 
     const dateTd = document.createElement("td");
     dateTd.textContent = w.date_won;
@@ -7234,13 +7299,6 @@ function renderWonTable() {
     const nameTd = document.createElement("td");
     nameTd.style.textAlign = "left";
     nameTd.textContent = w.name;
-    if (w.existing_client) {
-      const pill = document.createElement("span");
-      pill.className = "client-pill";
-      pill.textContent = "Existing client";
-      pill.title = "Contact Type is \\"customer\\" in GHL — expansion revenue from an account we already had. Excluded from the monthly Sales Report funnels.";
-      nameTd.appendChild(pill);
-    }
     tr.appendChild(nameTd);
 
     const valueTd = document.createElement("td");
@@ -7635,10 +7693,9 @@ function rfRender() {
 })();
 
 renderWonTable();
-const WON_CLIENT_COUNT = WON.filter(w => w.existing_client).length;
+
 document.getElementById("wonTotalAll").textContent    = WON.length;
-document.getElementById("wonTotalNew").textContent    = WON.length - WON_CLIENT_COUNT;
-document.getElementById("wonTotalClient").textContent = WON_CLIENT_COUNT;
+
 document.getElementById("wonTabBtn").textContent = `All-Time Won (${WON.length})`;
 
 // ── July Sales Report — Won Deals Value (editable, saved in this browser) ──
@@ -7756,6 +7813,156 @@ document.querySelectorAll(".value-input").forEach(input => {
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
+// ── Offerings tab (added 2026-12-17) ────────────────────────────────────────
+// Incremental business = won deals whose Services Hired includes Offering or
+// Fully Vertical. Same effective-date month basis as the monthly reports.
+(function () {
+  const isOffering = w => (w.service || []).some(sv => sv === "Offering" || sv === "Fully Vertical");
+  const offType = w => (w.service || []).includes("Fully Vertical") ? "Fully Vertical" : "Offering";
+  const monthOf = w => effectiveDate(w).slice(0, 7);
+  const monthName = k => new Date(k + "-15T12:00:00").toLocaleString("en-US", { month: "long", year: "numeric" });
+  const shortName = k => new Date(k + "-15T12:00:00").toLocaleString("en-US", { month: "short" });
+  const pctText = (cur, prev) => {
+    if (!prev) return "n/a";
+    const p = (cur - prev) / prev * 100;
+    return (p >= 0 ? "+" : "") + p.toFixed(0) + "%";
+  };
+  const set = (id, v) => { document.getElementById(id).textContent = v; };
+
+  const OFF = WON.filter(isOffering).sort((a, b) => effectiveDate(b).localeCompare(effectiveDate(a)));
+  const fvTotal = OFF.filter(w => offType(w) === "Fully Vertical").length;
+
+  const months = [...new Set([...MONTHS, ...OFF.map(monthOf)])].sort();
+  const rows = months.map(m => {
+    const inM = OFF.filter(w => monthOf(w) === m);
+    const fv = inM.filter(w => offType(w) === "Fully Vertical").length;
+    return {
+      m, n: inM.length, fv, off: inM.length - fv,
+      allWon: WON.filter(w => monthOf(w) === m).length,
+      spend: SPEND_BY_MONTH[m] || 0,
+    };
+  });
+  rows.forEach((r, i) => { r.prev = i ? rows[i - 1].n : null; });
+
+  const cur = rows.find(r => r.m === CURRENT_MONTH_KEY) || { n: 0 };
+  const completed = rows.filter(r => r.m < CURRENT_MONTH_KEY);
+  const last = completed[completed.length - 1];
+
+  // ── tiles
+  set("offTotal", OFF.length);
+  set("offTotalSub", `${fvTotal} Fully Vertical · ${OFF.length - fvTotal} Offering`);
+  set("offMtd", cur.n);
+  set("offMtdSub", `${monthName(CURRENT_MONTH_KEY)} so far` + (last ? ` · ${shortName(last.m)} full month: ${last.n}` : ""));
+  if (last) {
+    set("offLast", last.n);
+    set("offLastSub", `${monthName(last.m)} · vs ${last.prev === null ? "prior" : "prior month"}: ${pctText(last.n, last.prev)}`);
+  }
+  set("offCps", OFF.length ? fmtMoney(ALLTIME.spend / OFF.length) : "—");
+  set("offCpsSub", `${fmtMoney(ALLTIME.spend)} Meta spend since Apr 1 ÷ ${OFF.length}`);
+  set("offShare", WON.length ? Math.round(OFF.length / WON.length * 100) + "%" : "—");
+  set("offShareSub", `${OFF.length} of ${WON.length} won deals`);
+  document.getElementById("offTabBtn").textContent = `Offerings (${OFF.length})`;
+
+  // ── stacked monthly bar chart (Fully Vertical bottom, Offering on top)
+  (function drawOfferingsChart() {
+    const svg = document.getElementById("chartOfferings");
+    svg.innerHTML = "";
+    const W = 640, H = 220, padTop = 20, padBottom = 28, padSide = 20;
+    const plotH = H - padTop - padBottom;
+    const maxVal = Math.max(1, ...rows.map(r => r.n)) * 1.15;
+    const slot = (W - padSide * 2) / rows.length;
+    const barW = Math.min(44, slot * 0.6);
+    svg.appendChild(el("line", { x1: padSide, x2: W - padSide, y1: H - padBottom, y2: H - padBottom, class: "gridline" }));
+    rows.forEach((r, i) => {
+      const x = padSide + i * slot + (slot - barW) / 2;
+      const hFv = r.fv / maxVal * plotH, hOff = r.off / maxVal * plotH;
+      const yFv = H - padBottom - hFv, yOff = yFv - hOff;
+      if (r.fv) svg.appendChild(el("rect", { x, y: yFv, width: barW, height: hFv, rx: 3, fill: "var(--hero)" }));
+      if (r.off) svg.appendChild(el("rect", { x, y: yOff, width: barW, height: hOff, rx: 3, fill: "var(--series-1)" }));
+      const val = el("text", { x: x + barW / 2, y: yOff - 6, "text-anchor": "middle", class: "bar-value" });
+      val.textContent = r.n;
+      svg.appendChild(val);
+      const lbl = el("text", { x: x + barW / 2, y: H - 8, "text-anchor": "middle", class: "bar-month" });
+      lbl.textContent = shortName(r.m) + (r.m === CURRENT_MONTH_KEY ? " (MTD)" : "");
+      svg.appendChild(lbl);
+      const hit = el("rect", { x: x - 6, y: padTop, width: barW + 12, height: plotH, class: "bar-hit" });
+      hit.addEventListener("pointerleave", hideTooltip);
+      hit.addEventListener("pointermove", e => showTooltip(e.clientX, e.clientY, [
+        ["Month", monthName(r.m)], ["Offerings", r.n], ["Fully Vertical", r.fv], ["Offering", r.off],
+        ["vs prior month", pctText(r.n, r.prev)],
+      ]));
+      svg.appendChild(hit);
+    });
+  })();
+
+  // ── monthly table (newest first) + total row
+  const mBody = document.getElementById("offMonthBody");
+  const td = (text, left, cls) => {
+    const c = document.createElement("td");
+    c.textContent = text;
+    if (left) c.style.textAlign = "left";
+    if (cls) c.className = cls;
+    return c;
+  };
+  [...rows].reverse().forEach(r => {
+    const tr = document.createElement("tr");
+    tr.appendChild(td(monthName(r.m) + (r.m === CURRENT_MONTH_KEY ? " (MTD)" : ""), true));
+    const nTd = td(r.n); nTd.style.fontWeight = "700"; nTd.style.color = "var(--hero)";
+    tr.appendChild(nTd);
+    tr.appendChild(td(r.fv));
+    tr.appendChild(td(r.off));
+    tr.appendChild(td(pctText(r.n, r.prev), false, r.prev ? "" : "empty-field"));
+    tr.appendChild(td(r.allWon));
+    tr.appendChild(td(r.allWon ? Math.round(r.n / r.allWon * 100) + "%" : "—"));
+    tr.appendChild(td(r.spend ? fmtMoney(r.spend) : "—"));
+    tr.appendChild(td(r.n && r.spend ? fmtMoney(r.spend / r.n) : "—"));
+    mBody.appendChild(tr);
+  });
+  const tot = rows.reduce((a, r) => ({ n: a.n + r.n, fv: a.fv + r.fv, off: a.off + r.off, allWon: a.allWon + r.allWon, spend: a.spend + r.spend }),
+    { n: 0, fv: 0, off: 0, allWon: 0, spend: 0 });
+  const totTr = document.createElement("tr");
+  totTr.style.fontWeight = "700";
+  [["Total", true], [tot.n], [tot.fv], [tot.off], [""], [tot.allWon],
+   [tot.allWon ? Math.round(tot.n / tot.allWon * 100) + "%" : "—"],
+   [fmtMoney(tot.spend)], [tot.n ? fmtMoney(tot.spend / tot.n) : "—"]].forEach(([v, left]) => totTr.appendChild(td(v, left)));
+  mBody.appendChild(totTr);
+
+  // ── deal list with Month / Type filters
+  const mSel = document.getElementById("offFilterMonth");
+  const tSel = document.getElementById("offFilterType");
+  mSel.innerHTML = '<option value="">All months</option>'
+    + [...new Set(OFF.map(monthOf))].sort().reverse().map(k => `<option value="${k}">${monthName(k)}</option>`).join("");
+  function renderDeals() {
+    const body = document.getElementById("offDealBody");
+    body.innerHTML = "";
+    const shown = OFF.filter(w => (!mSel.value || monthOf(w) === mSel.value) && (!tSel.value || offType(w) === tSel.value));
+    set("offFilterCount", `Showing ${shown.length} of ${OFF.length}`);
+    shown.forEach(w => {
+      const tr = document.createElement("tr");
+      const signed = td(effectiveDate(w), false, w.agreement_signed ? "" : "empty-field");
+      if (!w.agreement_signed) signed.title = "Agreement Signed not set in GHL -- showing Date Won.";
+      tr.appendChild(signed);
+      tr.appendChild(td(w.name, true));
+      tr.appendChild(td(offType(w), true));
+      tr.appendChild(td(w.owner || "—", true, w.owner ? "" : "empty-field"));
+      tr.appendChild(td(w.source || "—", true, w.source ? "" : "empty-field"));
+      const svTd = td("", true);
+      (w.service || []).forEach(sv => {
+        const chip = document.createElement("span");
+        chip.className = "service-chip";
+        chip.textContent = sv;
+        svTd.appendChild(chip);
+      });
+      tr.appendChild(svTd);
+      tr.appendChild(td(fmtMoney2(w.value || 0)));
+      body.appendChild(tr);
+    });
+  }
+  mSel.addEventListener("change", renderDeals);
+  tSel.addEventListener("change", renderDeals);
+  renderDeals();
+})();
+
     }
 
     for (let i = 1; i <= numSDRs; i++) {
@@ -7802,7 +8009,7 @@ document.querySelectorAll(".value-input").forEach(input => {
 """
 
 whiteboard_html = (
-    WHITEBOARD_HEAD + WHITEBOARD_HEADER + WHITEBOARD_BODY_OVERVIEW + WHITEBOARD_BODY_WON
+    WHITEBOARD_HEAD + WHITEBOARD_HEADER + WHITEBOARD_BODY_OVERVIEW + WHITEBOARD_BODY_WON + WHITEBOARD_BODY_OFFERINGS
     + WHITEBOARD_BODY_SDR + WHITEBOARD_BODY_JULY + WHITEBOARD_BODY_AUGUST + WHITEBOARD_BODY_SEPTEMBER + WHITEBOARD_BODY_OCTOBER
     + WHITEBOARD_BODY_REPFUNNEL
     + WHITEBOARD_DATA_SCRIPT + WHITEBOARD_LOGIC_SCRIPT
