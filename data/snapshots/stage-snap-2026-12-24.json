@@ -1,6 +1,18 @@
 {
   "date": "2026-12-24",
   "opps": {
+    "l2U8onrBWQZXsU73Usoz": {
+      "stage": "Discovery call set",
+      "owner": "kNU1jv4vrjjoehHNhlne"
+    },
+    "LBv70YVHM6XUDN177GBA": {
+      "stage": "Discovery call set",
+      "owner": "Xeprp2GjJCDQFoJV4jqS"
+    },
+    "JNkqeSLdbRe3Ldt2nsr9": {
+      "stage": "Discovery call set",
+      "owner": "unassigned"
+    },
     "cd9RXOyG3pTa0jywIuXc": {
       "stage": "New Lead",
       "owner": "kNU1jv4vrjjoehHNhlne"
@@ -403,10 +415,6 @@
     },
     "Bq0L8uklraNqDSVuKH6c": {
       "stage": "Closing Call",
-      "owner": "Xeprp2GjJCDQFoJV4jqS"
-    },
-    "czU8PkjKgmq9Hk3776H9": {
-      "stage": "Agreement Sent",
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "c8yjw2ak6QBM3OJXgH2D": {

@@ -7,7 +7,7 @@
     },
     {
       "name": "Discovery call set",
-      "count": 58
+      "count": 61
     },
     {
       "name": "Discovery Call",
@@ -27,7 +27,7 @@
     },
     {
       "name": "Agreement Sent",
-      "count": 25
+      "count": 24
     },
     {
       "name": "Onboarding",
@@ -42,7 +42,7 @@
       "count": 1
     }
   ],
-  "total_open": 284,
+  "total_open": 286,
   "source": {
     "labels": [
       "MGL",
@@ -50,10 +50,10 @@
       "Other - Referrals"
     ],
     "data": [
-      265,
+      270,
       15,
       98
     ],
-    "total": 378
+    "total": 383
   }
 }
