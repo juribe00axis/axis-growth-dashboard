@@ -7,7 +7,7 @@
     },
     {
       "name": "Discovery call set",
-      "count": 61
+      "count": 64
     },
     {
       "name": "Discovery Call",
@@ -42,7 +42,7 @@
       "count": 1
     }
   ],
-  "total_open": 286,
+  "total_open": 289,
   "source": {
     "labels": [
       "MGL",
@@ -50,10 +50,10 @@
       "Other - Referrals"
     ],
     "data": [
-      270,
+      273,
       15,
       98
     ],
-    "total": 383
+    "total": 386
   }
 }
