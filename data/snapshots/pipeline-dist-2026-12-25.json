@@ -3,11 +3,11 @@
   "stages": [
     {
       "name": "New Lead",
-      "count": 47
+      "count": 48
     },
     {
       "name": "Discovery call set",
-      "count": 64
+      "count": 65
     },
     {
       "name": "Discovery Call",
@@ -42,7 +42,7 @@
       "count": 1
     }
   ],
-  "total_open": 289,
+  "total_open": 291,
   "source": {
     "labels": [
       "MGL",
@@ -50,10 +50,10 @@
       "Other - Referrals"
     ],
     "data": [
-      273,
+      275,
       15,
       98
     ],
-    "total": 386
+    "total": 388
   }
 }
