@@ -7,11 +7,11 @@
     },
     {
       "name": "Discovery call set",
-      "count": 73
+      "count": 71
     },
     {
       "name": "Discovery Call",
-      "count": 48
+      "count": 49
     },
     {
       "name": "Strategy Call",
@@ -19,7 +19,7 @@
     },
     {
       "name": "Proposal Sent",
-      "count": 23
+      "count": 24
     },
     {
       "name": "Closing Call",
@@ -27,7 +27,11 @@
     },
     {
       "name": "Agreement Sent",
-      "count": 28
+      "count": 27
+    },
+    {
+      "name": "Agreement Signed",
+      "count": 1
     },
     {
       "name": "Onboarding",
@@ -50,10 +54,10 @@
       "Other - Referrals"
     ],
     "data": [
-      292,
+      293,
       15,
       101
     ],
-    "total": 408
+    "total": 409
   }
 }

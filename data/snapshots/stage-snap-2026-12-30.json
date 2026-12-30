@@ -1,9 +1,13 @@
 {
   "date": "2026-12-30",
   "opps": {
-    "YFWN5OFwyrWQi8aWWdHx": {
-      "stage": "Discovery call set",
-      "owner": "unassigned"
+    "iMMwKFev1RnYRiLdLjPb": {
+      "stage": "Agreement Sent",
+      "owner": "Xeprp2GjJCDQFoJV4jqS"
+    },
+    "0CdInxcgpqNTPxLCgnrD": {
+      "stage": "Discovery Call",
+      "owner": "mMOdJLXRcIhuzcgsHx3M"
     },
     "LpVtmFXXkT4KIkqwqrBW": {
       "stage": "Discovery call set",
@@ -250,7 +254,7 @@
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "qt3dteTmSDjeGnKd4d7A": {
-      "stage": "Discovery call set",
+      "stage": "Discovery Call",
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "4eHy1InBMgm12CPS8igg": {
@@ -270,7 +274,7 @@
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "4dUjpiavGmpRb5JBlnfo": {
-      "stage": "Discovery Call",
+      "stage": "Proposal Sent",
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "C51gZnzSd9m7p0twt6A9": {
@@ -354,7 +358,7 @@
       "owner": "Xeprp2GjJCDQFoJV4jqS"
     },
     "osrl0K7l9vqCBqpldqOw": {
-      "stage": "Agreement Sent",
+      "stage": "Agreement Signed",
       "owner": "kNU1jv4vrjjoehHNhlne"
     },
     "au6iODFkI2pFq1suPPcZ": {
@@ -592,10 +596,6 @@
     "nn6UgvcP6ZcViqjGk1vv": {
       "stage": "Discovery Call",
       "owner": "Xeprp2GjJCDQFoJV4jqS"
-    },
-    "uGOkWQaaf5eHIWzW3iSv": {
-      "stage": "Agreement Sent",
-      "owner": "mMOdJLXRcIhuzcgsHx3M"
     },
     "VkwJlhVjLyry3xNmvCww": {
       "stage": "Closing Call",
